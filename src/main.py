@@ -1,26 +1,16 @@
-import flet as ft
+import flet
+from flet import Checkbox, FloatingActionButton, Icons, Page, TextField
 
 
-def main(page: ft.Page):
-    counter = ft.Text("0", size=50, data=0)
+def main(page: Page):
+    def add_clicked(e):
+        page.add(Checkbox(label=new_task.value))
+        new_task.value = ""
+        page.update()
 
-    def increment_click(e: ft.Event[ft.FloatingActionButton]):
-        counter.data += 1
-        counter.value = str(counter.data)
+    new_task = TextField(hint_text="Whats needs to be done?")
 
-    page.floating_action_button = ft.FloatingActionButton(
-        icon=ft.Icons.ADD, key="increment", on_click=increment_click
-    )
-    page.add(
-        ft.SafeArea(
-            expand=True,
-            content=ft.Container(
-                content=counter,
-                alignment=ft.Alignment.CENTER,
-            ),
-        )
-    )
+    page.add(new_task, FloatingActionButton(icon=Icons.ADD, on_click=add_clicked))
 
 
-if __name__ == "__main__":
-    ft.run(main)
+flet.run(main)
