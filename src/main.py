@@ -1,16 +1,41 @@
-import flet
-from flet import Checkbox, FloatingActionButton, Icons, Page, TextField
+import flet as ft
 
 
-def main(page: Page):
-    def add_clicked(e):
-        page.add(Checkbox(label=new_task.value))
-        new_task.value = ""
-        page.update()
+@ft.control
+class TodoApp(ft.Column):
+    # application's root control is a Column containing all other controls
+    def init(self):
+        self.new_task = ft.TextField(hint_text="What needs to be done?", expand=True)
+        self.tasks_view = ft.Column()
+        self.width = 600
+        self.controls = [
+            ft.Row(
+                controls=[
+                    self.new_task,
+                    ft.FloatingActionButton(
+                        icon=ft.Icons.ADD, on_click=self.add_clicked
+                    ),
+                ],
+            ),
+            self.tasks_view,
+        ]
 
-    new_task = TextField(hint_text="Whats needs to be done?")
+    def add_clicked(self, e):
+        self.tasks_view.controls.append(ft.Checkbox(label=self.new_task.value))
+        self.new_task.value = ""
+        self.update()
 
-    page.add(new_task, FloatingActionButton(icon=Icons.ADD, on_click=add_clicked))
+
+def main(page: ft.Page):
+    page.title = "To-Do App"
+    page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
+    page.update()
+
+    # create application instance
+    todo = TodoApp()
+
+    # add application's root control to the page
+    page.add(todo)
 
 
-flet.run(main)
+ft.run(main)
