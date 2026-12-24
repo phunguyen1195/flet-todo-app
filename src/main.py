@@ -2,6 +2,12 @@ from dataclasses import field
 from typing import Callable
 
 import flet as ft
+from supabase import create_client
+
+supabase = create_client(
+    os.environ["SUPABASE_URL"],
+    os.environ["SUPABASE_PUBLISHABLE_KEY"],
+)
 
 
 @ft.control
