@@ -14,13 +14,14 @@ supabase = create_client(
 @ft.control
 class Task(ft.Column):
     task_name: str = ""
+    task_id: int = 0
+    completed: bool = False
     on_status_change: Callable[[], None] = field(default=lambda: None)
     on_delete: Callable[["Task"], None] = field(default=lambda task: None)
 
     def init(self):
-        self.completed = False
         self.display_task = ft.Checkbox(
-            value=False, label=self.task_name, on_change=self.status_changed
+            value=self.completed, label=self.task_name, on_change=self.status_changed
         )
         self.edit_name = ft.TextField(expand=1)
 
@@ -124,14 +125,41 @@ class TodoApp(ft.Column):
                 ],
             ),
         ]
+        self.load_tasks()
 
-    def add_clicked(self, e):
+
+    # Replace add_clicked() with 3 methods
+    # def add_clicked(self, e):
+    #     task = Task(
+    #         task_name=self.new_task.value,
+    #         on_status_change=self.task_status_change,
+    #         on_delete=self.task_delete,
+    #     )
+    #     self.tasks.controls.append(task)
+    #     self.new_task.value = ""
+    #     self.update()
+
+    def load_tasks(self):
+        result = supabase.table("tasks").select("*").order("id").execute()
+        for row in result.data:
+            self.show_task(row)
+
+    def show_task(self, row):
         task = Task(
-            task_name=self.new_task.value,
+            task_name=row["title"],
+            task_id= row["id"],
+            completed=row["completed"],
             on_status_change=self.task_status_change,
-            on_delete=self.task_delete,
+            on_delete= self.task_delete,
         )
         self.tasks.controls.append(task)
+
+    def add_clicked(self, e):
+        title = self.new_task.value.strip()
+        if not title:
+            return
+        result = supabase.table("tasks").insert({"title": title}).execute()
+        self.show_task(result.data[0])
         self.new_task.value = ""
         self.update()
 

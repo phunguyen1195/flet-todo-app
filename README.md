@@ -1,69 +1,69 @@
-# FletTodoApp app
+# Flet To-Do App
 
-## Run the app
+A cross-platform to-do list app written in Python with [Flet](https://flet.dev). Tasks are stored in a hosted PostgreSQL database on [Supabase](https://supabase.com), so they are still there after you close and reopen the app.
 
-### uv
+![Screenshot of the to-do app](assets/screenshot.png)
 
-Run as a desktop app:
+## Built with
 
-```bash
-uv run flet run
-```
+- **Python** and **Flet** for the interface, using custom controls (`TodoApp`, `Task`)
+- **Supabase** (PostgreSQL) for storage, through the official `supabase` Python client
+- **uv** for dependencies and running the app
 
-Run as a web app:
+## Features
 
-```bash
-uv run flet run --web
-```
+**Working now**
 
-For more details on running the app, refer to the [Getting Started Guide](https://flet.dev/docs/).
+- Add tasks, saved to Supabase
+- Load saved tasks when the app starts
+- Edit, tick and delete tasks on screen
 
-## Build the app
+**Next**
 
-### Android
+- Save edits, ticks and deletes to Supabase
+- Filter tabs for all, active and completed tasks
+- User login, so each person sees only their own tasks
+- Tests that match this app
 
-```bash
-flet build apk -v
-```
+## Running it locally
 
-For more details on building and signing `.apk` or `.aab`, refer to the [Android Packaging Guide](https://flet.dev/docs/publish/android/).
+1. Install [uv](https://docs.astral.sh/uv/).
+2. Clone the repo:
 
-### iOS
+   ```
+   git clone https://github.com/phunguyen1195/flet-todo-app.git
+   cd flet-todo-app
+   ```
 
-```bash
-flet build ipa -v
-```
+3. Create a free Supabase project and run this in its SQL editor:
 
-For more details on building and signing `.ipa`, refer to the [iOS Packaging Guide](https://flet.dev/docs/publish/ios/).
+   ```sql
+   create table tasks (
+     id bigint generated always as identity primary key,
+     title text not null,
+     completed boolean not null default false
+   );
+   ```
 
-### macOS
+   Turn on Row Level Security for the table and add a policy that allows the access you want.
 
-```bash
-flet build macos -v
-```
+4. Create a `.env` file in the project folder with your project's values (Project Settings → API):
 
-For more details on building macOS package, refer to the [macOS Packaging Guide](https://flet.dev/docs/publish/macos/).
+   ```
+   SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+   SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+   ```
 
-### Linux
+   `.env` is listed in `.gitignore`, so it is never committed.
 
-```bash
-flet build linux -v
-```
+5. Run the app:
 
-For more details on building Linux package, refer to the [Linux Packaging Guide](https://flet.dev/docs/publish/linux/).
+   ```
+   uv run --env-file .env flet run
+   ```
 
-### Windows
+## How it works
 
-```bash
-flet build windows -v
-```
+`TodoApp` is the root control. On startup it loads every row from the `tasks` table and creates a `Task` control for each one. Adding a task inserts the row first, then shows it using the `id` the database returns, so the screen only shows tasks that were actually saved.
 
-For more details on building Windows package, refer to the [Windows Packaging Guide](https://flet.dev/docs/publish/windows/).
-
-### Web
-
-```bash
-flet build web -v
-```
-
-For more details on building Web app, refer to the [Web Packaging Guide](https://flet.dev/docs/publish/web/).
+The app uses Supabase's Data API with the publishable key, which is safe to ship in an app because Row Level Security decides which rows each request can reach.
