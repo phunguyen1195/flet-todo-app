@@ -71,13 +71,36 @@ class Task(ft.Column):
         self.update()
 
     def save_clicked(self, e):
-        self.display_task.label = self.edit_name.value
+        title = self.edit_name.value.strip()
+        if not title:
+            return
+        result = (
+            supabase.table("tasks")
+            .update({"title": title})
+            .eq("id", self.task_id)
+            .execute()
+        )
+        if not result.data:
+            return
+        
+        self.display_task.label = title
         self.display_view.visible = True
         self.edit_view.visible = False
         self.update()
 
     def status_changed(self, e):
-        self.completed = self.display_task.value
+        wanted = self.display_task.value
+        result = (
+            supabase.table("tasks")
+            .update({"completed": wanted})
+            .eq("id", self.task_id)
+            .execute()
+        )
+        if result.data:
+            self.completed = wanted
+        else:
+            self.display_task.value = self.completed
+
         self.on_status_change()
 
     def delete_clicked(self, e):
@@ -167,6 +190,9 @@ class TodoApp(ft.Column):
         self.update()
 
     def task_delete(self, task):
+        result = supabase.table("tasks").delete().eq("id", task.task_id).execute()
+        if not result.data:
+            return
         self.tasks.controls.remove(task)
         self.update()
 
