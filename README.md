@@ -16,11 +16,11 @@ A cross-platform to-do list app written in Python with [Flet](https://flet.dev).
 
 - Add tasks, saved to Supabase
 - Load saved tasks when the app starts
-- Edit, tick and delete tasks on screen
+- Edit, tick and delete tasks, with every change saved to Supabase
 
 **Next**
 
-- Save edits, ticks and deletes to Supabase
+- Show a message when a save fails or the connection is lost
 - Filter tabs for all, active and completed tasks
 - User login, so each person sees only their own tasks
 - Tests that match this app
@@ -65,5 +65,7 @@ A cross-platform to-do list app written in Python with [Flet](https://flet.dev).
 ## How it works
 
 `TodoApp` is the root control. On startup it loads every row from the `tasks` table and creates a `Task` control for each one. Adding a task inserts the row first, then shows it using the `id` the database returns, so the screen only shows tasks that were actually saved.
+
+Edits, ticks and deletes follow the same rule. Each one targets a single row by its `id`, and the screen changes only if Supabase reports that the row was changed. If a tick fails to save, the checkbox flips back.
 
 The app uses Supabase's Data API with the publishable key, which is safe to ship in an app because Row Level Security decides which rows each request can reach.
