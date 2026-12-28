@@ -17,11 +17,11 @@ A cross-platform to-do list app written in Python with [Flet](https://flet.dev).
 - Add tasks, saved to Supabase
 - Load saved tasks when the app starts
 - Edit, tick and delete tasks, with every change saved to Supabase
+- Filter tabs for all, active and completed tasks
 
 **Next**
 
 - Show a message when a save fails or the connection is lost
-- Filter tabs for all, active and completed tasks
 - User login, so each person sees only their own tasks
 - Tests that match this app
 
