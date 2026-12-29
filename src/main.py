@@ -1,18 +1,19 @@
 import os
 from dataclasses import field
-from typing import Callable
+from typing import Any, Callable
 
 import flet as ft
 from supabase import create_client
 
-supabase = create_client(
-    os.environ["SUPABASE_URL"],
-    os.environ["SUPABASE_PUBLISHABLE_KEY"],
-)
+# supabase = create_client(
+#     os.environ["SUPABASE_URL"],
+#     os.environ["SUPABASE_PUBLISHABLE_KEY"],
+# )
 
 
 @ft.control
 class Task(ft.Column):
+    db: Any = None
     task_name: str = ""
     task_id: int = 0
     completed: bool = False
@@ -75,7 +76,7 @@ class Task(ft.Column):
         if not title:
             return
         result = (
-            supabase.table("tasks")
+            self.db.table("tasks")
             .update({"title": title})
             .eq("id", self.task_id)
             .execute()
@@ -91,7 +92,7 @@ class Task(ft.Column):
     def status_changed(self, e):
         wanted = self.display_task.value
         result = (
-            supabase.table("tasks")
+            self.db.table("tasks")
             .update({"completed": wanted})
             .eq("id", self.task_id)
             .execute()
@@ -109,6 +110,8 @@ class Task(ft.Column):
 
 @ft.control
 class TodoApp(ft.Column):
+    db: Any = None
+
     # application's root control is a Column containing all other controls
     def init(self):
         self.new_task = ft.TextField(hint_text="Whats needs to be done?", expand=True)
@@ -163,12 +166,13 @@ class TodoApp(ft.Column):
     #     self.update()
 
     def load_tasks(self):
-        result = supabase.table("tasks").select("*").order("id").execute()
+        result = self.db.table("tasks").select("*").order("id").execute()
         for row in result.data:
             self.show_task(row)
 
     def show_task(self, row):
         task = Task(
+            db= self.db,
             task_name=row["title"],
             task_id= row["id"],
             completed=row["completed"],
@@ -181,7 +185,7 @@ class TodoApp(ft.Column):
         title = self.new_task.value.strip()
         if not title:
             return
-        result = supabase.table("tasks").insert({"title": title}).execute()
+        result = self.db.table("tasks").insert({"title": title}).execute()
         self.show_task(result.data[0])
         self.new_task.value = ""
         self.update()
@@ -190,7 +194,7 @@ class TodoApp(ft.Column):
         self.update()
 
     def task_delete(self, task):
-        result = supabase.table("tasks").delete().eq("id", task.task_id).execute()
+        result = self.db.table("tasks").delete().eq("id", task.task_id).execute()
         if not result.data:
             return
         self.tasks.controls.remove(task)
@@ -210,15 +214,20 @@ class TodoApp(ft.Column):
 
 
 def main(page: ft.Page):
+    supabase = create_client(
+        os.environ["SUPABASE_URL"],
+        os.environ["SUPABASE_PUBLISHABLE_KEY"],
+    )
+
     page.title = "To-Do App"
     page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
     page.update()
 
     # create application instance
-    app = TodoApp()
+    app = TodoApp(db=supabase)
 
     # add application's root control to the page
     page.add(app)
 
-
-ft.run(main)
+if __name__ == "__main__":
+    ft.run(main)

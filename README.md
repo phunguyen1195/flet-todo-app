@@ -9,6 +9,7 @@ A cross-platform to-do list app written in Python with [Flet](https://flet.dev).
 - **Python** and **Flet** for the interface, using custom controls (`TodoApp`, `Task`)
 - **Supabase** (PostgreSQL) for storage, through the official `supabase` Python client
 - **uv** for dependencies and running the app
+- **pytest** for tests, with a fake Supabase client so tests never touch real data
 
 ## Features
 
@@ -23,7 +24,7 @@ A cross-platform to-do list app written in Python with [Flet](https://flet.dev).
 
 - Show a message when a save fails or the connection is lost
 - User login, so each person sees only their own tasks
-- Tests that match this app
+- More tests: adding, editing, ticking, deleting and the filter tabs (loading saved tasks is tested so far)
 
 ## Running it locally
 
@@ -62,10 +63,20 @@ A cross-platform to-do list app written in Python with [Flet](https://flet.dev).
    uv run --env-file .env flet run
    ```
 
+## Running the tests
+
+```
+uv run python -m pytest
+```
+
+The tests need no `.env` file and no internet connection. They give the app a fake Supabase client that keeps rows in memory, so your real tasks are never read or changed.
+
 ## How it works
 
 `TodoApp` is the root control. On startup it loads every row from the `tasks` table and creates a `Task` control for each one. Adding a task inserts the row first, then shows it using the `id` the database returns, so the screen only shows tasks that were actually saved.
 
 Edits, ticks and deletes follow the same rule. Each one targets a single row by its `id`, and the screen changes only if Supabase reports that the row was changed. If a tick fails to save, the checkbox flips back.
+
+The Supabase client is created in `main` and passed in with `TodoApp(db=client)`, and `TodoApp` passes it to each `Task`. Nothing connects to the database when the file is imported, which lets the tests pass in a fake client instead.
 
 The app uses Supabase's Data API with the publishable key, which is safe to ship in an app because Row Level Security decides which rows each request can reach.

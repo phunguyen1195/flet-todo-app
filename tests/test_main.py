@@ -1,22 +1,59 @@
-import flet.testing as ftt
+import pytest
+
+import main
+
+class FakeResult:
+    def __init__(self, data):
+        self.data = data
 
 
-async def test_increment(flet_app: ftt.FletTestApp):
-    """Counter sample: tap the FAB and assert the counter goes 0 -> 1.
+class FakeQuery:
+    def __init__(self,db):
+        self.db = db
+        self.action = None
 
-    The `flet_app` fixture is provided automatically by the flet pytest plugin.
-    Run with `flet test` (or `uv run pytest`) from the project directory.
-    """
-    tester = flet_app.tester
+    def select(self, columns="*"):
+        self.action = "select"
+        return self
 
-    await tester.pump_and_settle()
+    def order(self, column):
+        return self
 
-    # Initial state
-    assert (await tester.find_by_text("0")).count == 1
+    def execute(self):
+        self.db.calls.append(self.action)
+        if self.action == "select":
+            return FakeResult(sorted(self.db.rows, key=lambda r: r["id"]))
+        raise AssertionError(f"unexpected request: {self.action}")
 
-    # Tap the increment button (found by its key) and let the UI settle
-    await tester.tap(await tester.find_by_key("increment"))
-    await tester.pump_and_settle()
 
-    # New state
-    assert (await tester.find_by_text("1")).count == 1
+class FakeSupabase:
+    def __init__(self, rows=None):
+        self.rows = [dict(r) for r in rows or []]
+        self.calls =[]
+
+    def table(self, name):
+        return FakeQuery(self)
+
+@pytest.fixture
+def make_app(monkeypatch):
+    monkeypatch.setattr(main.TodoApp, "update", lambda self: None)
+    monkeypatch.setattr(main.Task, "update", lambda self: None)
+
+    def build(rows=None):
+        db = FakeSupabase(rows)
+        return main.TodoApp(db=db), db
+
+    return build
+
+
+def test_loads_saved_tasks_in_order(make_app):
+    app, db = make_app([
+        {"id": 2, "title": "Walk dog", "completed": True},
+        {"id": 1, "title": "Buy milk", "completed": False},
+    ])
+
+    labels = [task.display_task.label for task in app.tasks.controls]
+
+    assert labels == ["Buy milk", "Walk dog"]
+    assert app.tasks.controls[1].display_task.value is True
+
