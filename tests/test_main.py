@@ -11,18 +11,23 @@ class FakeQuery:
     def __init__(self,db):
         self.db = db
         self.action = None
+        self.sort_by = None
 
     def select(self, columns="*"):
         self.action = "select"
         return self
 
     def order(self, column):
+        self.sort_by = column
         return self
 
     def execute(self):
         self.db.calls.append(self.action)
         if self.action == "select":
-            return FakeResult(sorted(self.db.rows, key=lambda r: r["id"]))
+            rows = [dict(r) for r in self.db.rows]
+            if self.sort_by:
+                rows.sort(key = lambda r: r[self.sort_by])
+            return FakeResult(rows)
         raise AssertionError(f"unexpected request: {self.action}")
 
 
